@@ -42,6 +42,7 @@ interface PlaylistWithCount {
   folderId: string | null
   title: string
   thumbnailUrl: string | null
+  youtubeId: string | null
   trackCount: number
   isActive: number
   isCustom: number
