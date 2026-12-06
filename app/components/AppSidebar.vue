@@ -1,13 +1,13 @@
 <template>
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-56 flex-col border-r border-zinc-800 bg-zinc-900 transition-transform md:static md:translate-x-0"
+    class="fixed inset-y-0 left-0 z-40 flex h-dvh w-56 shrink-0 flex-col overflow-hidden border-r border-zinc-800 bg-zinc-900 transition-transform md:static md:h-full md:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full'"
   >
-    <div class="flex items-center gap-2 px-4 py-5">
+    <div class="flex shrink-0 items-center gap-2 px-4 py-5">
       <i class="pi pi-headphones text-xl text-emerald-400" />
       <span class="text-lg font-bold tracking-tight">Cache Beat</span>
     </div>
-    <nav class="flex flex-col gap-1 px-3">
+    <nav class="flex shrink-0 flex-col gap-1 px-3">
       <NuxtLink
         v-for="link in links"
         :key="link.to"
@@ -21,8 +21,8 @@
       </NuxtLink>
     </nav>
 
-    <div class="mt-4 border-t border-zinc-800 px-3 pt-3">
-      <div class="mb-2 flex items-center justify-between px-2">
+    <div class="mt-4 flex min-h-0 flex-1 flex-col border-t border-zinc-800 px-3 pt-3">
+      <div class="mb-2 flex shrink-0 items-center justify-between px-2">
         <span class="text-xs font-medium uppercase tracking-wider text-zinc-500">Folders</span>
         <div class="flex gap-1">
           <button
@@ -48,7 +48,7 @@
 
       <div
         v-if="showNewFolder"
-        class="mb-2 flex gap-1 px-2"
+        class="mb-2 flex shrink-0 gap-1 px-2"
       >
         <input
           ref="newFolderInput"
@@ -67,7 +67,7 @@
         </button>
       </div>
 
-      <div class="max-h-[calc(100vh-370px)] overflow-y-auto">
+      <div class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-3">
         <FolderTree
           v-if="folderTree.length"
           :folders="folderTree"
@@ -86,7 +86,7 @@
       </div>
     </div>
 
-    <div class="mt-auto border-t border-zinc-800 px-4 py-3">
+    <div class="shrink-0 border-t border-zinc-800 px-4 py-3">
       <SyncStatusBadge />
       <p class="mt-2 text-xs text-zinc-600">
         v{{ appVersion }}
