@@ -1,12 +1,13 @@
-import { renameSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { dirname, basename, resolve } from 'node:path'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { basename, resolve } from 'node:path'
 import { eq, and, isNull } from 'drizzle-orm'
 import { playlists, tracks, folders } from '../database/schema'
 import { db } from '../database/index'
 import { getAllPlaylistItems, getAllLikedVideosAsPlaylistItems, LIKES_PLAYLIST_ID } from './youtube'
-import { downloadTrack, positionWidth } from './downloader'
+import { downloadTrack } from './downloader'
 import { resolveFolderPath, getFolderPlaylist, getEffectiveAudioQuality } from './folders'
 import { getSetting } from './settings'
+import { folderPositionWidth, renumberFolderFiles, stripNumberPrefix } from './trackFiles'
 
 function sanitizeFilename(name: string): string {
   return name
@@ -14,10 +15,6 @@ function sanitizeFilename(name: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 200)
-}
-
-function stripNumberPrefix(filename: string): string {
-  return filename.replace(/^\d+\s*-\s*/, '')
 }
 
 function findExistingFile(outputDir: string, sanitizedTitle: string): string | null {
@@ -89,7 +86,6 @@ export async function syncPlaylistMetadata(playlistId: string): Promise<{ added:
   let added = 0
   let removed = 0
   const youtubeVideoIds = new Set<string>()
-  const width = positionWidth(Math.max(youtubeItems.length, existingTracks.length))
 
   for (let index = 0; index < youtubeItems.length; index ++) {
     const item = youtubeItems[index]
@@ -109,20 +105,6 @@ export async function syncPlaylistMetadata(playlistId: string): Promise<{ added:
           .set({ position: index, updatedAt: now })
           .where(eq(tracks.id, existing.id))
           .run()
-      }
-      if (existing.filePath && existsSync(existing.filePath)) {
-        const dir = dirname(existing.filePath)
-        const oldName = basename(existing.filePath)
-        const paddedPosition = String(index + 1).padStart(width, '0')
-        const nameWithoutNumber = stripNumberPrefix(oldName)
-        const newName = `${paddedPosition} - ${nameWithoutNumber}`
-        if (oldName !== newName) {
-          renameSync(existing.filePath, `${dir}/${newName}`)
-          db.update(tracks)
-            .set({ filePath: `${dir}/${newName}`, updatedAt: now })
-            .where(eq(tracks.id, existing.id))
-            .run()
-        }
       }
       if (existing.removedFromSource) {
         db.update(tracks)
@@ -181,6 +163,9 @@ export async function syncPlaylistMetadata(playlistId: string): Promise<{ added:
     }
   }
 
+  // Rename files after positions/removals settle so the whole folder shares one width
+  renumberFolderFiles(folder.id)
+
   db.update(playlists)
     .set({ lastSyncedAt: now, updatedAt: now })
     .where(eq(playlists.id, playlistId))
@@ -219,6 +204,7 @@ export async function syncPlaylistFiles(
   let failed = 0
   let matched = 0
   const now = Date.now()
+  const width = folderPositionWidth(folder.id)
 
   for (const track of playlistTracks) {
     if (track.banned) {
@@ -266,7 +252,7 @@ export async function syncPlaylistFiles(
         track.position,
         track.title,
         track.id,
-        playlistTracks.length,
+        width,
         quality,
         track.overrideUrl,
       )
@@ -322,6 +308,7 @@ export async function syncFolderFiles(
   let failed = 0
   let matched = 0
   const now = Date.now()
+  const width = folderPositionWidth(folderId)
 
   for (const track of folderTracks) {
     if (track.banned) {
@@ -369,7 +356,7 @@ export async function syncFolderFiles(
         track.position,
         track.title,
         track.id,
-        folderTracks.length,
+        width,
         quality,
         track.overrideUrl,
       )
@@ -404,7 +391,6 @@ export async function downloadSingleTrack(trackId: string, force = false): Promi
 
   const outputDir = await resolveFolderPath(track.folderId)
   const playlist = getFolderPlaylist(track.folderId)
-  const folderTrackCount = db.select().from(tracks).where(eq(tracks.folderId, track.folderId)).all().length
 
   if (! force) {
     const sanitizedTitle = sanitizeFilename(track.title)
@@ -433,7 +419,7 @@ export async function downloadSingleTrack(trackId: string, force = false): Promi
       track.position,
       track.title,
       track.id,
-      folderTrackCount,
+      folderPositionWidth(track.folderId),
       quality,
       track.overrideUrl,
     )

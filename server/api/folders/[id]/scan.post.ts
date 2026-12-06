@@ -4,10 +4,7 @@ import { eq } from 'drizzle-orm'
 import { folders, tracks } from '../../../database/schema'
 import { db } from '../../../database/index'
 import { resolveFolderPath } from '../../../utils/folders'
-
-function stripNumberPrefix(filename: string): string {
-  return filename.replace(/^\d+\s*-\s*/, '')
-}
+import { stripNumberPrefix } from '../../../utils/trackFiles'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')

@@ -363,7 +363,7 @@
         <template #item="{ element: track }">
           <TrackRow
             :track="track"
-            :total="folder.tracks.length"
+            :position-width="folder.positionWidth"
             :deletable="true"
             :draggable="true"
             @retry="retryTrack"
@@ -665,6 +665,7 @@ interface FolderDetail {
   children: ChildFolder[]
   tracks: Track[]
   imageStatus: 'missing' | 'placeholder' | 'custom'
+  positionWidth: number
 }
 
 const folder = ref<FolderDetail | null>(null)

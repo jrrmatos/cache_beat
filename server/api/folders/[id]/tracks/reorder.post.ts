@@ -1,17 +1,12 @@
 import { z } from 'zod/v4'
 import { eq } from 'drizzle-orm'
-import { dirname, basename, resolve } from 'node:path'
-import { existsSync, renameSync } from 'node:fs'
 import { folders, tracks } from '../../../../database/schema'
 import { db } from '../../../../database/index'
+import { renumberFolderFiles } from '../../../../utils/trackFiles'
 
 const bodySchema = z.object({
   trackIds: z.array(z.string()).min(1),
 })
-
-function stripNumberPrefix(filename: string): string {
-  return filename.replace(/^\d+\s*-\s*/, '')
-}
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -26,7 +21,6 @@ export default defineEventHandler(async (event) => {
 
   const { trackIds } = await readValidatedBody(event, bodySchema.parse)
   const now = Date.now()
-  const width = Math.max(2, String(trackIds.length).length)
 
   for (let index = 0; index < trackIds.length; index ++) {
     const trackId = trackIds[index]
@@ -42,23 +36,9 @@ export default defineEventHandler(async (event) => {
       .set({ position: index, updatedAt: now })
       .where(eq(tracks.id, trackId))
       .run()
-
-    if (track.filePath && existsSync(track.filePath)) {
-      const dir = dirname(track.filePath)
-      const oldName = basename(track.filePath)
-      const paddedPosition = String(index + 1).padStart(width, '0')
-      const nameWithoutNumber = stripNumberPrefix(oldName)
-      const newName = `${paddedPosition} - ${nameWithoutNumber}`
-      if (oldName !== newName) {
-        const newPath = resolve(dir, newName)
-        renameSync(track.filePath, newPath)
-        db.update(tracks)
-          .set({ filePath: newPath, updatedAt: now })
-          .where(eq(tracks.id, trackId))
-          .run()
-      }
-    }
   }
+
+  renumberFolderFiles(id)
 
   return { success: true }
 })

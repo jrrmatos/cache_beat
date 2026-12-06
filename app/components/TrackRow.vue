@@ -135,12 +135,10 @@ const props = defineProps<{
     removedFromSource: number
     banned: number | null
   }
-  total: number
+  positionWidth: number
   deletable?: boolean
   draggable?: boolean
 }>()
-
-const positionWidth = computed(() => Math.max(2, String(props.total).length))
 
 defineEmits<{
   retry: [trackId: string]

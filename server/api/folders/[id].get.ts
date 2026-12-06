@@ -3,6 +3,7 @@ import { folders, tracks, playlists } from '../../database/schema'
 import { db } from '../../database/index'
 import { resolveFolderPath } from '../../utils/folders'
 import { getFolderImageStatus } from '../../utils/folderImage'
+import { folderPositionWidth } from '../../utils/trackFiles'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -32,5 +33,5 @@ export default defineEventHandler(async (event) => {
   const folderPath = await resolveFolderPath(id)
   const imageStatus = await getFolderImageStatus(folderPath)
 
-  return { ...folder, children, tracks: folderTracks, playlist, imageStatus }
+  return { ...folder, children, tracks: folderTracks, playlist, imageStatus, positionWidth: folderPositionWidth(id) }
 })

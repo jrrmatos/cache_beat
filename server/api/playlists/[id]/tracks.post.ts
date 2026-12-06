@@ -3,6 +3,7 @@ import { eq, and, max } from 'drizzle-orm'
 import { playlists, tracks, folders } from '../../../database/schema'
 import { db } from '../../../database/index'
 import { getVideoDetails } from '../../../utils/youtube'
+import { folderPositionWidth, renumberIfWidthChanged } from '../../../utils/trackFiles'
 
 const bodySchema = z.object({
   url: z.string().optional(),
@@ -112,6 +113,7 @@ export default defineEventHandler(async (event) => {
     .where(eq(tracks.folderId, folder.id))
     .get()
   const position = (maxPos?.value ?? - 1) + 1
+  const previousWidth = folderPositionWidth(folder.id)
 
   const now = Date.now()
   const trackId = crypto.randomUUID()
@@ -131,6 +133,8 @@ export default defineEventHandler(async (event) => {
     createdAt: now,
     updatedAt: now,
   }).run()
+
+  renumberIfWidthChanged(folder.id, previousWidth)
 
   return db.select().from(tracks).where(eq(tracks.id, trackId)).get()
 })

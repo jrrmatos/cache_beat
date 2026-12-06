@@ -1,6 +1,7 @@
 import { eq, and } from 'drizzle-orm'
 import { playlists, tracks, folders } from '../../../../database/schema'
 import { db } from '../../../../database/index'
+import { folderPositionWidth, renumberIfWidthChanged } from '../../../../utils/trackFiles'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -29,6 +30,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Track not found' })
   }
 
+  const previousWidth = folderPositionWidth(folder.id)
+
   db.delete(tracks).where(eq(tracks.id, trackId)).run()
 
   const remaining = db.select().from(tracks)
@@ -48,6 +51,8 @@ export default defineEventHandler(async (event) => {
         .run()
     }
   }
+
+  renumberIfWidthChanged(folder.id, previousWidth)
 
   return { success: true }
 })

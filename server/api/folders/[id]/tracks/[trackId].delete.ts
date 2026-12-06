@@ -2,6 +2,7 @@ import { existsSync, unlinkSync } from 'node:fs'
 import { eq, and } from 'drizzle-orm'
 import { folders, tracks } from '../../../../database/schema'
 import { db } from '../../../../database/index'
+import { folderPositionWidth, renumberIfWidthChanged } from '../../../../utils/trackFiles'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -21,6 +22,8 @@ export default defineEventHandler(async (event) => {
   if (! track) {
     throw createError({ statusCode: 404, message: 'Track not found' })
   }
+
+  const previousWidth = folderPositionWidth(id)
 
   if (track.filePath && existsSync(track.filePath)) {
     unlinkSync(track.filePath)
@@ -46,6 +49,8 @@ export default defineEventHandler(async (event) => {
         .run()
     }
   }
+
+  renumberIfWidthChanged(id, previousWidth)
 
   return { success: true }
 })
